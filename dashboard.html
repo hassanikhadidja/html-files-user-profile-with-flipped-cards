@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADOL Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: #F4F6FB; color: #0F172A; min-height: 100vh; }
+button { font-family: inherit; border: none; background: none; cursor: pointer; }
+
+:root {
+  --blue: #2563EB;
+  --blue-light: #DBEAFE;
+  --blue-mid: #93C5FD;
+  --green: #10B981;
+  --red: #EF4444;
+  --gray-50: #F8FAFC;
+  --gray-100: #F1F5F9;
+  --gray-200: #E2E8F0;
+  --gray-300: #CBD5E1;
+  --gray-400: #94A3B8;
+  --gray-500: #64748B;
+  --gray-700: #334155;
+  --gray-900: #0F172A;
+  --white: #FFFFFF;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+  --shadow-lg: 0 10px 30px rgba(0,0,0,0.08);
+}
+
+.adol-app { display: flex; flex-direction: column; min-height: 100vh; }
+
+/* Floating pill bottom nav */
+.bottom-nav-wrap {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  padding: 16px 24px 24px;
+  pointer-events: none;
+}
+.bottom-nav {
+  pointer-events: auto;
+  position: relative;
+  background: var(--white);
+  border-radius: 999px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.1), 0 1px 4px rgba(15, 23, 42, 0.06);
+}
+.nav-indicator {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  height: calc(100% - 12px);
+  width: 0;
+  background: var(--blue);
+  border-radius: 999px;
+  z-index: 0;
+  pointer-events: none;
+  transition: transform 0.38s cubic-bezier(0.4, 0, 0.2, 1),
+              width 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+.bottom-nav-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gray-500);
+  transition: color 0.25s ease;
+  background: transparent;
+  white-space: nowrap;
+}
+.bottom-nav-item:hover:not(.active) { color: var(--gray-700); }
+.bottom-nav-item:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.bottom-nav-item.active {
+  color: white;
+}
+.bottom-nav-item .nav-label-long {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.bottom-nav-item.active .nav-label-long {
+  font-size: 11px;
+}
+.bottom-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.bottom-icon svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bottom-icon svg.icon-grid {
+  stroke: none;
+}
+.bottom-icon svg.icon-grid rect {
+  fill: currentColor;
+}
+.bottom-icon svg.icon-filled {
+  stroke: none;
+  fill: currentColor;
+}
+
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 22px; color: var(--blue); flex-shrink: 0; }
+.logo-mark { width: 36px; height: 36px; background: var(--blue); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+.logo-mark svg { width: 20px; height: 20px; fill: white; }
+.avatar-sm { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg,#BFDBFE,#3B82F6); display:flex; align-items:center; justify-content:center; color: white; font-weight: 700; }
+
+/* Main */
+.main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.topbar {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; gap: 16px;
+  padding: 18px 32px;
+  background: rgba(244,246,251,0.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--gray-100);
+}
+.search-bar {
+  flex: 1; max-width: 480px;
+  background: var(--white); border: 1px solid var(--gray-100);
+  border-radius: 12px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px;
+}
+.search-bar svg { width: 18px; height: 18px; fill: var(--gray-400); }
+.search-bar input { flex: 1; border: none; outline: none; background: transparent; font-size: 14px; color: var(--gray-900); }
+.search-bar input::placeholder { color: var(--gray-400); }
+.topbar-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.icon-btn { width: 40px; height: 40px; border-radius: 10px; background: var(--white); border: 1px solid var(--gray-100); display:flex; align-items:center; justify-content:center; }
+.icon-btn svg { width: 18px; height: 18px; fill: var(--gray-500); }
+
+.content {
+  padding: 24px 32px 48px;
+  display: none;
+  flex-direction: column;
+  gap: 20px;
+}
+.content.active {
+  display: flex;
+  animation: tabContentIn 0.32s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes tabContentIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-indicator { transition: none; }
+  .content.active { animation: none; }
+}
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.page-title { font-size: 26px; font-weight: 700; margin: 0; }
+.page-sub { color: var(--gray-500); margin: 4px 0 0; font-size: 14px; }
+.primary-btn { background: var(--blue); color: white; padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px; box-shadow: 0 6px 14px -6px var(--blue); }
+
+.panel { background: var(--white); border: 1px solid var(--gray-100); border-radius: 16px; padding: 20px; box-shadow: var(--shadow-sm); }
+.two-col { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; }
+@media (max-width: 960px) { .two-col { grid-template-columns: 1fr; } }
+
+/* Stats */
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 900px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+.stat-card { background: var(--white); border: 1px solid var(--gray-100); border-radius: 14px; padding: 18px; box-shadow: var(--shadow-sm); }
+.stat-top { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.stat-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--blue-light); display:flex; align-items:center; justify-content:center; }
+.stat-icon svg { width: 20px; height: 20px; fill: var(--blue); }
+.stat-num { font-size: 28px; font-weight: 700; }
+.stat-label { font-size: 12px; color: var(--gray-400); font-weight: 500; }
+.stat-change { font-size: 12px; font-weight: 600; margin-top: 4px; }
+.stat-change.up { color: var(--green); }
+.stat-change.down { color: var(--red); }
+
+/* Section header */
+.section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.section-title { font-size: 16px; font-weight: 700; }
+.tab-group { display: flex; gap: 4px; background: var(--gray-100); padding: 4px; border-radius: 10px; }
+.tab { padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--gray-500); background: none; }
+.tab.active { background: var(--white); color: var(--blue); box-shadow: var(--shadow-sm); }
+
+/* Bar chart */
+.bar-chart { position: relative; height: 280px; }
+.chart-labels-y { position: absolute; left: 0; top: 0; bottom: 28px; display: flex; flex-direction: column; justify-content: space-between; font-size: 10px; color: var(--gray-400); font-family: 'DM Mono', monospace; }
+.bars-area { position: absolute; left: 50px; right: 0; top: 0; bottom: 28px; display: flex; align-items: flex-end; gap: 10px; }
+.bar-group { flex: 1; display: flex; align-items: flex-end; gap: 4px; position: relative; }
+.bar { flex: 1; border-radius: 6px 6px 0 0; transition: height 0.6s ease, opacity 0.2s; }
+.bar:hover { opacity: 0.8; }
+.bar.dark { background: var(--blue); }
+.bar.light { background: var(--blue-light); }
+.chart-labels-x { position: absolute; left: 50px; right: 0; bottom: 0; display: flex; justify-content: space-around; font-size: 11px; color: var(--gray-400); }
+.bar-tooltip { position: absolute; background: var(--gray-900); color: white; font-size: 11px; padding: 4px 8px; border-radius: 6px; top: -28px; left: 50%; transform: translateX(-50%); opacity: 0; transition: opacity 0.15s; white-space: nowrap; pointer-events: none; }
+.bar-group:hover .bar-tooltip { opacity: 1; }
+
+/* Gauge */
+.gauge-wrap { display: flex; flex-direction: column; align-items: center; padding: 8px 0; }
+.gauge-svg { width: 100%; max-width: 320px; height: auto; }
+.gauge-label { text-align: center; margin-top: 8px; font-size: 13px; color: var(--gray-500); line-height: 1.6; }
+.gauge-label strong { color: var(--blue); font-weight: 700; }
+
+/* Report table */
+.report-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.period-select { display: flex; align-items: center; gap: 6px; background: var(--gray-100); border-radius: 20px; padding: 6px 14px; font-size: 12px; font-weight: 600; color: var(--gray-700); cursor: pointer; }
+.period-select svg { width: 12px; height: 12px; fill: var(--gray-500); }
+.table-head { display: grid; grid-template-columns: 32px 1fr 80px 100px; gap: 10px; padding-bottom: 10px; font-size: 11px; font-weight: 600; color: var(--gray-400); border-bottom: 1px solid var(--gray-100); text-transform: uppercase; letter-spacing: 0.05em; }
+.table-row { display: grid; grid-template-columns: 32px 1fr 80px 100px; gap: 10px; padding: 12px 0; align-items: center; border-bottom: 1px solid var(--gray-50); }
+.row-num { font-size: 12px; color: var(--gray-400); font-family: 'DM Mono', monospace; }
+.product-cell { display: flex; align-items: center; gap: 10px; }
+.product-img-thumb { width: 40px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, var(--blue-light), var(--blue-mid)); display:flex; align-items:center; justify-content:center; flex-shrink: 0; }
+.product-img-thumb svg { width: 18px; height: 18px; fill: var(--blue); }
+.product-name { font-size: 13px; font-weight: 500; color: var(--gray-700); }
+.cell-sold { font-size: 13px; font-weight: 600; text-align: center; color: var(--gray-700); }
+.cell-profit { font-size: 13px; font-weight: 700; text-align: right; font-family: 'DM Mono', monospace; }
+
+/* Products grid */
+.product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.product-card { background: var(--white); border: 1px solid var(--gray-100); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; transition: all 0.2s; }
+.product-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+.product-thumb-lg { height: 140px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+.product-thumb-lg svg { width: 56px; height: 56px; fill: rgba(255,255,255,0.85); }
+.product-card-body { padding: 0 4px; }
+.product-card-name { font-size: 14px; font-weight: 600; }
+.product-card-meta { font-size: 12px; color: var(--gray-400); margin-top: 4px; }
+.product-card-meta strong { color: var(--gray-900); }
+.edit-btn { align-self: flex-start; font-size: 12px; font-weight: 600; color: var(--blue); padding: 6px 12px; border-radius: 8px; background: var(--blue-light); border: none; cursor: pointer; }
+
+/* Analytics */
+.analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.analytics-card { background: var(--white); border: 1px solid var(--gray-100); border-radius: 16px; padding: 20px; box-shadow: var(--shadow-sm); }
+.analytics-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.analytics-card-title { font-size: 14px; font-weight: 600; color: var(--gray-700); }
+.analytics-badge { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; }
+.badge-green { background: #D1FAE5; color: #065F46; }
+.badge-red { background: #FEE2E2; color: #991B1B; }
+.donut-row { display: flex; align-items: center; gap: 18px; }
+.donut-wrap { position: relative; width: 90px; height: 90px; flex-shrink: 0; }
+.donut-wrap svg { width: 90px; height: 90px; }
+.donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; }
+.donut-center small { font-size: 10px; color: var(--gray-400); font-weight: 500; }
+.donut-legend { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--gray-700); }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+.legend-val { margin-left: auto; font-weight: 600; }
+.mini-bar-row { display: flex; flex-direction: column; gap: 12px; }
+.mini-bar-item { display: flex; flex-direction: column; gap: 4px; }
+.mini-bar-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--gray-700); }
+.mini-bar-label span:last-child { font-weight: 600; }
+.mini-bar-track { height: 8px; background: var(--gray-100); border-radius: 4px; overflow: hidden; }
+.mini-bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+.summary-tile { flex: 1; min-width: 100px; border-radius: 12px; padding: 14px; text-align: center; }
+.st-num { font-size: 20px; font-weight: 700; }
+.st-label { font-size: 11px; color: var(--gray-500); margin-top: 4px; }
+
+/* Blogs */
+.blog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.blog-card { background: var(--white); border: 1px solid var(--gray-100); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-sm); transition: box-shadow 0.2s, transform 0.2s; cursor: pointer; }
+.blog-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+.blog-thumb { height: 140px; }
+.blog-card-body { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.blog-meta { font-size: 12px; color: var(--gray-400); font-weight: 500; }
+.blog-card-title { font-size: 15px; font-weight: 700; line-height: 1.4; }
+.blog-excerpt { font-size: 13px; color: var(--gray-500); line-height: 1.5; margin: 0; }
+
+/* Users */
+.users-table { background: var(--white); border: 1px solid var(--gray-100); border-radius: 16px; padding: 20px; box-shadow: var(--shadow-sm); }
+.users-head { display: grid; grid-template-columns: 1fr 1.2fr 100px 90px; gap: 12px; padding-bottom: 12px; font-size: 11px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--gray-100); }
+.users-row { display: grid; grid-template-columns: 1fr 1.2fr 100px 90px; gap: 12px; padding: 14px 0; align-items: center; border-bottom: 1px solid var(--gray-50); }
+.users-row:last-child { border-bottom: none; }
+.user-cell { display: flex; align-items: center; gap: 12px; }
+.user-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+.user-name { font-size: 14px; font-weight: 600; }
+.user-email { font-size: 13px; color: var(--gray-500); }
+.user-role { font-size: 13px; color: var(--gray-700); font-weight: 500; }
+.user-badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; text-align: center; }
+.user-badge.active { background: #D1FAE5; color: #065F46; }
+.user-badge.pending { background: #FEF3C7; color: #92400E; }
+@media (max-width: 640px) {
+  .users-head { display: none; }
+  .users-row { grid-template-columns: 1fr; gap: 8px; }
+}
+
+/* RACÈLIASTYLE */
+.racelia-hero {
+  background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 50%, #2563EB 100%);
+  border-radius: 16px;
+  padding: 32px 28px;
+  color: white;
+  margin-bottom: 20px;
+}
+.racelia-hero h2 { font-size: 28px; font-weight: 700; letter-spacing: 0.08em; margin: 0 0 8px; }
+.racelia-hero p { font-size: 14px; opacity: 0.85; margin: 0; max-width: 480px; line-height: 1.6; }
+.racelia-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.racelia-card {
+  background: var(--white);
+  border: 1px solid var(--gray-100);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s, box-shadow 0.2s;
+  cursor: pointer;
+}
+.racelia-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.racelia-card-img { height: 160px; display: flex; align-items: flex-end; padding: 12px; }
+.racelia-card-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: white; background: rgba(15,23,42,0.5); padding: 4px 8px; border-radius: 6px; }
+.racelia-card-body { padding: 14px; }
+.racelia-card-title { font-size: 14px; font-weight: 700; }
+.racelia-card-meta { font-size: 12px; color: var(--gray-400); margin-top: 4px; }
+
+/* Web Pics */
+.webpics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+.webpics-item {
+  background: var(--white);
+  border: 1px solid var(--gray-100);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s, box-shadow 0.2s;
+  cursor: pointer;
+}
+.webpics-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.webpics-item img {
+  display: block;
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  background: var(--gray-100);
+}
+.webpics-item-info {
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.webpics-item-title { font-size: 13px; font-weight: 600; color: var(--gray-700); }
+.webpics-item-size { font-size: 11px; color: var(--gray-400); font-family: 'DM Mono', monospace; }
+
+/* Reviews */
+.reviews-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+@media (max-width: 700px) { .reviews-summary { grid-template-columns: 1fr; } }
+.review-stat { background: var(--white); border: 1px solid var(--gray-100); border-radius: 14px; padding: 18px; text-align: center; box-shadow: var(--shadow-sm); }
+.review-stat-num { font-size: 28px; font-weight: 700; color: var(--blue); }
+.review-stat-label { font-size: 12px; color: var(--gray-500); margin-top: 4px; }
+.reviews-list { display: flex; flex-direction: column; gap: 12px; }
+.review-card {
+  background: var(--white);
+  border: 1px solid var(--gray-100);
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+}
+.review-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.review-author { font-size: 14px; font-weight: 700; }
+.review-product { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+.review-stars { color: #F59E0B; font-size: 14px; letter-spacing: 1px; }
+.review-date { font-size: 12px; color: var(--gray-400); }
+.review-text { font-size: 14px; color: var(--gray-700); line-height: 1.55; margin: 0; }
+
+/* Account */
+.avatar-lg { width: 88px; height: 88px; border-radius: 50%; background: linear-gradient(135deg,#BFDBFE,#3B82F6); display:flex; align-items:center; justify-content:center; color:white; font-size: 36px; font-weight: 700; }
+.account-name { font-size: 20px; font-weight: 700; }
+.account-role { font-size: 13px; color: var(--gray-400); margin-top: 2px; }
+.account-stats { display: flex; gap: 24px; background: var(--gray-50); border-radius: 14px; padding: 14px 24px; border: 1px solid var(--gray-100); }
+.acc-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.acc-stat-num { font-size: 20px; font-weight: 700; }
+.acc-stat-label { font-size: 11px; color: var(--gray-400); font-weight: 500; }
+.acc-divider { width: 1px; background: var(--gray-200); }
+.menu-list { display: flex; flex-direction: column; gap: 4px; }
+.menu-item { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 12px; cursor: pointer; transition: background 0.15s; }
+.menu-item:hover { background: var(--gray-50); }
+.menu-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--blue-light); display:flex; align-items:center; justify-content:center; flex-shrink: 0; }
+.menu-icon svg { width: 20px; height: 20px; fill: var(--blue); }
+.menu-text { flex: 1; }
+.menu-label { font-size: 14px; font-weight: 600; }
+.menu-sub { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+.menu-arrow svg { width: 18px; height: 18px; fill: var(--gray-300); }
+
+/* Responsive */
+@media (max-width: 900px) {
+  .bottom-nav-item:not(.active) > span:not(.bottom-icon) { display: none; }
+  .bottom-nav-item.active { padding: 10px 14px; }
+}
+@media (max-width: 768px) {
+  .bottom-nav-wrap { padding: 12px 12px 20px; }
+  .bottom-nav { padding: 5px 6px; gap: 0; max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none; }
+  .bottom-nav::-webkit-scrollbar { display: none; }
+  .bottom-nav-item { padding: 8px 10px; font-size: 12px; gap: 6px; }
+  .bottom-nav-item.active { padding: 8px 14px; }
+  .bottom-icon { width: 16px; height: 16px; }
+  .bottom-icon svg { width: 16px; height: 16px; }
+  .content, .topbar { padding-left: 16px; padding-right: 16px; }
+  .logo { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="adol-app">
+  <main class="main">
+    <header class="topbar">
+      <div class="logo">
+        <div class="logo-mark"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg></div>
+        ADOL
+      </div>
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <input placeholder="Search products, orders, customers…" />
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn"><svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></button>
+        <div class="avatar-sm">A</div>
+      </div>
+    </header>
+
+    <!-- Overview -->
+    <section class="content active" id="overview" role="tabpanel" aria-labelledby="tab-overview">
+      <div class="page-head"><div><h1 class="page-title">Overview</h1><p class="page-sub">Welcome back, here's your store performance.</p></div></div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-top"><div class="stat-icon"><svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></div><div class="stat-num">855</div></div><div class="stat-label">Total Visitors</div><div class="stat-change up">▲ +4,8%</div></div>
+        <div class="stat-card"><div class="stat-top"><div class="stat-icon"><svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96C5 16.1 6.1 17 7 17h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63H19c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0023.46 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></div><div class="stat-num">658</div></div><div class="stat-label">Total Orders</div><div class="stat-change up">▲ +2,5%</div></div>
+        <div class="stat-card"><div class="stat-top"><div class="stat-icon"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div><div class="stat-num">788</div></div><div class="stat-label">Total Views</div><div class="stat-change down">▼ -1,8%</div></div>
+        <div class="stat-card"><div class="stat-top"><div class="stat-icon"><svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/></svg></div><div class="stat-num">82%</div></div><div class="stat-label">Conversion</div><div class="stat-change up">▲ +2,0%</div></div>
+      </div>
+      <div class="panel">
+        <div class="section-header"><div class="section-title">Revenue Overview</div><div class="tab-group"><button class="tab" data-period="Today">Today</button><button class="tab active" data-period="Weekly">Weekly</button><button class="tab" data-period="Monthly">Monthly</button></div></div>
+        <div class="bar-chart" id="chart"></div>
+      </div>
+    </section>
+
+    <!-- Product / Target Orders -->
+    <section class="content" id="product">
+      <div class="page-head"><div><h1 class="page-title">Target Orders</h1><p class="page-sub">Weekly target progress and top-selling products.</p></div></div>
+      <div class="two-col">
+        <div class="panel"><div class="section-title" style="margin-bottom:12px">Weekly Target</div>
+          <div class="gauge-wrap">
+            <svg class="gauge-svg" viewBox="0 0 240 140">
+              <path d="M 24 124 A 96 96 0 0 1 216 124" fill="none" stroke="#E2E8F0" stroke-width="20" stroke-linecap="round"/>
+              <path d="M 24 124 A 96 96 0 0 1 216 124" fill="none" stroke="#2563EB" stroke-width="20" stroke-linecap="round" stroke-dasharray="302" stroke-dashoffset="54"/>
+              <g transform="rotate(-4, 120, 124)"><line x1="120" y1="124" x2="120" y2="38" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/><circle cx="120" cy="124" r="7" fill="#1E293B"/><circle cx="120" cy="124" r="3.5" fill="white"/></g>
+            </svg>
+            <div class="gauge-label">You completed <strong>82%</strong> of your target orders this week than last week</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="report-header"><div class="section-title">Sales Report</div><div class="period-select">Last Week <svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></div></div>
+          <div class="report-table">
+            <div class="table-head"><span>No</span><span>Product Name</span><span style="text-align:center">Sold</span><span style="text-align:right">Profits</span></div>
+            <div class="table-row"><span class="row-num">1</span><div class="product-cell"><div class="product-img-thumb"><svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.09 0 1.91.91 1.91 2s-.82 2-1.91 2-1.91-.91-1.91-2 .82-2 1.91-2zM20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2z"/></svg></div><span class="product-name">Nike Phantom GX Elite</span></div><span class="cell-sold">488</span><span class="cell-profit">$82,5K</span></div>
+            <div class="table-row"><span class="row-num">2</span><div class="product-cell"><div class="product-img-thumb"><svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.09 0 1.91.91 1.91 2s-.82 2-1.91 2-1.91-.91-1.91-2 .82-2 1.91-2zM20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2z"/></svg></div><span class="product-name">Nike Zoom Academy Pro</span></div><span class="cell-sold">466</span><span class="cell-profit">$78,3K</span></div>
+            <div class="table-row"><span class="row-num">3</span><div class="product-cell"><div class="product-img-thumb"><svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.09 0 1.91.91 1.91 2s-.82 2-1.91 2-1.91-.91-1.91-2 .82-2 1.91-2zM20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2z"/></svg></div><span class="product-name">Nike Zoom Mercurial</span></div><span class="cell-sold">562</span><span class="cell-profit">$78,2K</span></div>
+            <div class="table-row"><span class="row-num">4</span><div class="product-cell"><div class="product-img-thumb"><svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.09 0 1.91.91 1.91 2s-.82 2-1.91 2-1.91-.91-1.91-2 .82-2 1.91-2zM20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2z"/></svg></div><span class="product-name">Nike Mercurial Superfly</span></div><span class="cell-sold">362</span><span class="cell-profit">$75,8K</span></div>
+            <div class="table-row"><span class="row-num">5</span><div class="product-cell"><div class="product-img-thumb"><svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.09 0 1.91.91 1.91 2s-.82 2-1.91 2-1.91-.91-1.91-2 .82-2 1.91-2zM20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2z"/></svg></div><span class="product-name">Nike Phantom GX Pro</span></div><span class="cell-sold">289</span><span class="cell-profit">$66,3K</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Order / Products -->
+    <section class="content" id="order">
+      <div class="page-head"><div><h1 class="page-title">Products</h1><p class="page-sub">Manage your product catalog.</p></div><button class="primary-btn">+ Add Product</button></div>
+      <div class="panel">
+        <div class="product-grid">
+          <div class="product-card"><div class="product-thumb-lg" style="background:linear-gradient(135deg,#DBEAFE,#93C5FD)"><svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.09 0 1.91.91 1.91 2s-.82 2-1.91 2-1.91-.91-1.91-2 .82-2 1.91-2zM20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2z"/></svg></div><div class="product-card-body"><div class="product-card-name">Nike Phantom GX Elite</div><div class="product-card-meta">Stock: <strong>488</strong> · $249</div></div><button class="edit-btn">Edit</button></div>
+          <div class="product-card"><div class="product-thumb-lg" style="background:linear-gradient(135deg,#FEF3C7,#FBBF24)"><svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.09 0 1.91.91 1.91 2s-.82 2-1.91 2-1.91-.91-1.91-2 .82-2 1.91-2zM20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2z"/></svg></div><div class="product-card-body"><div class="product-card-name">Nike Zoom Academy Pro</div><div class="product-card-meta">Stock: <strong>466</strong> · $189</div></div><button class="edit-btn">Edit</button></div>
+          <div class="product-card"><div class="product-thumb-lg" style="background:linear-gradient(135deg,#D1FAE5,#34D399)"><svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.09 0 1.91.91 1.91 2s-.82 2-1.91 2-1.91-.91-1.91-2 .82-2 1.91-2zM20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2z"/></svg></div><div class="product-card-body"><div class="product-card-name">Nike Zoom Mercurial</div><div class="product-card-meta">Stock: <strong>562</strong> · $219</div></div><button class="edit-btn">Edit</button></div>
+          <div class="product-card"><div class="product-thumb-lg" style="background:linear-gradient(135deg,#FEE2E2,#F87171)"><svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.09 0 1.91.91 1.91 2s-.82 2-1.91 2-1.91-.91-1.91-2 .82-2 1.91-2zM20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2z"/></svg></div><div class="product-card-body"><div class="product-card-name">Nike Mercurial Superfly</div><div class="product-card-meta">Stock: <strong>362</strong> · $279</div></div><button class="edit-btn">Edit</button></div>
+          <div class="product-card"><div class="product-thumb-lg" style="background:linear-gradient(135deg,#E9D5FF,#A78BFA)"><svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.09 0 1.91.91 1.91 2s-.82 2-1.91 2-1.91-.91-1.91-2 .82-2 1.91-2zM20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2z"/></svg></div><div class="product-card-body"><div class="product-card-name">Nike Phantom GX Pro</div><div class="product-card-meta">Stock: <strong>289</strong> · $229</div></div><button class="edit-btn">Edit</button></div>
+          <div class="product-card"><div class="product-thumb-lg" style="background:linear-gradient(135deg,#DBEAFE,#60A5FA)"><svg viewBox="0 0 24 24"><path d="M13.5 5.5c1.09 0 1.91.91 1.91 2s-.82 2-1.91 2-1.91-.91-1.91-2 .82-2 1.91-2zM20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2z"/></svg></div><div class="product-card-body"><div class="product-card-name">Nike Zoom Vapor 15</div><div class="product-card-meta">Stock: <strong>412</strong> · $199</div></div><button class="edit-btn">Edit</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Analytics -->
+    <section class="content" id="analytics">
+      <div class="page-head"><div><h1 class="page-title">Analytics</h1><p class="page-sub">Sales breakdown, top categories, and weekly summary.</p></div></div>
+      <div class="analytics-grid">
+        <div class="analytics-card">
+          <div class="analytics-card-header"><div class="analytics-card-title">Revenue Breakdown</div><div class="analytics-badge badge-green">▲ +12.4%</div></div>
+          <div class="donut-row">
+            <div class="donut-wrap">
+              <svg viewBox="0 0 70 70"><circle cx="35" cy="35" r="28" fill="none" stroke="#E2E8F0" stroke-width="10"/><circle cx="35" cy="35" r="28" fill="none" stroke="#2563EB" stroke-width="10" stroke-dasharray="175.9" stroke-dashoffset="44" transform="rotate(-90 35 35)"/><circle cx="35" cy="35" r="28" fill="none" stroke="#93C5FD" stroke-width="10" stroke-dasharray="175.9" stroke-dashoffset="-131.9" transform="rotate(-90 35 35)"/></svg>
+              <div class="donut-center">75%<small>online</small></div>
+            </div>
+            <div class="donut-legend">
+              <div class="legend-item"><div class="legend-dot" style="background:#2563EB"></div>Online Sales<span class="legend-val">$64.2K</span></div>
+              <div class="legend-item"><div class="legend-dot" style="background:#93C5FD"></div>In-Store<span class="legend-val">$21.4K</span></div>
+              <div class="legend-item"><div class="legend-dot" style="background:#E2E8F0"></div>Other<span class="legend-val">$6.8K</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="analytics-card">
+          <div class="analytics-card-header"><div class="analytics-card-title">Top Categories</div><div class="analytics-badge badge-red">▼ -3.1%</div></div>
+          <div class="mini-bar-row">
+            <div class="mini-bar-item"><div class="mini-bar-label"><span>Phantom GX Series</span><span>$82.5K</span></div><div class="mini-bar-track"><div class="mini-bar-fill" style="width:88%;background:#2563EB"></div></div></div>
+            <div class="mini-bar-item"><div class="mini-bar-label"><span>Zoom Academy</span><span>$78.3K</span></div><div class="mini-bar-track"><div class="mini-bar-fill" style="width:82%;background:#3B82F6"></div></div></div>
+            <div class="mini-bar-item"><div class="mini-bar-label"><span>Mercurial Superfly</span><span>$75.8K</span></div><div class="mini-bar-track"><div class="mini-bar-fill" style="width:78%;background:#60A5FA"></div></div></div>
+            <div class="mini-bar-item"><div class="mini-bar-label"><span>Zoom Vapor</span><span>$66.3K</span></div><div class="mini-bar-track"><div class="mini-bar-fill" style="width:68%;background:#93C5FD"></div></div></div>
+          </div>
+        </div>
+        <div class="analytics-card">
+          <div class="analytics-card-header"><div class="analytics-card-title">Weekly Summary</div><div class="analytics-badge badge-green">▲ +8.2%</div></div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <div class="summary-tile" style="background:#DBEAFE;color:#2563EB"><div class="st-num">2,167</div><div class="st-label">Total Units</div></div>
+            <div class="summary-tile" style="background:#D1FAE5;color:#065F46"><div class="st-num">$303K</div><div class="st-label">Revenue</div></div>
+            <div class="summary-tile" style="background:#FEF3C7;color:#92400E"><div class="st-num">4.8★</div><div class="st-label">Avg Rating</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Blogs -->
+    <section class="content" id="blogs">
+      <div class="page-head"><div><h1 class="page-title">Blogs</h1><p class="page-sub">Articles, updates, and store news.</p></div><button class="primary-btn">+ New Post</button></div>
+      <div class="blog-grid">
+        <article class="blog-card">
+          <div class="blog-thumb" style="background:linear-gradient(135deg,#DBEAFE,#60A5FA)"></div>
+          <div class="blog-card-body">
+            <div class="blog-meta">May 28, 2026 · 4 min read</div>
+            <div class="blog-card-title">How to boost conversion on high-ticket sneakers</div>
+            <p class="blog-excerpt">Practical tips for product pages, sizing guides, and retargeting campaigns.</p>
+          </div>
+        </article>
+        <article class="blog-card">
+          <div class="blog-thumb" style="background:linear-gradient(135deg,#D1FAE5,#34D399)"></div>
+          <div class="blog-card-body">
+            <div class="blog-meta">May 22, 2026 · 6 min read</div>
+            <div class="blog-card-title">Weekly sales recap: Phantom GX leads the chart</div>
+            <p class="blog-excerpt">A breakdown of top sellers, margins, and inventory alerts from last week.</p>
+          </div>
+        </article>
+        <article class="blog-card">
+          <div class="blog-thumb" style="background:linear-gradient(135deg,#FEF3C7,#FBBF24)"></div>
+          <div class="blog-card-body">
+            <div class="blog-meta">May 15, 2026 · 3 min read</div>
+            <div class="blog-card-title">Preparing your catalog for summer drops</div>
+            <p class="blog-excerpt">Checklist for photography, SEO titles, and launch-day stock buffers.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Users -->
+    <section class="content" id="users">
+      <div class="page-head"><div><h1 class="page-title">Users</h1><p class="page-sub">Manage customers and team members.</p></div><button class="primary-btn">+ Add User</button></div>
+      <div class="users-table">
+        <div class="users-head"><span>Name</span><span>Email</span><span>Role</span><span>Status</span></div>
+        <div class="users-row">
+          <div class="user-cell"><div class="user-avatar" style="background:linear-gradient(135deg,#BFDBFE,#3B82F6)">AJ</div><span class="user-name">Alex Johnson</span></div>
+          <span class="user-email">alex@adol.com</span>
+          <span class="user-role">Admin</span>
+          <span class="user-badge active">Active</span>
+        </div>
+        <div class="users-row">
+          <div class="user-cell"><div class="user-avatar" style="background:linear-gradient(135deg,#D1FAE5,#10B981)">SM</div><span class="user-name">Sarah Miller</span></div>
+          <span class="user-email">sarah@adol.com</span>
+          <span class="user-role">Manager</span>
+          <span class="user-badge active">Active</span>
+        </div>
+        <div class="users-row">
+          <div class="user-cell"><div class="user-avatar" style="background:linear-gradient(135deg,#FEF3C7,#F59E0B)">JD</div><span class="user-name">James Davis</span></div>
+          <span class="user-email">james@adol.com</span>
+          <span class="user-role">Support</span>
+          <span class="user-badge pending">Pending</span>
+        </div>
+        <div class="users-row">
+          <div class="user-cell"><div class="user-avatar" style="background:linear-gradient(135deg,#E9D5FF,#A78BFA)">EK</div><span class="user-name">Emma Kim</span></div>
+          <span class="user-email">emma@adol.com</span>
+          <span class="user-role">Customer</span>
+          <span class="user-badge active">Active</span>
+        </div>
+        <div class="users-row">
+          <div class="user-cell"><div class="user-avatar" style="background:linear-gradient(135deg,#FEE2E2,#F87171)">MR</div><span class="user-name">Marcus Reed</span></div>
+          <span class="user-email">marcus@adol.com</span>
+          <span class="user-role">Customer</span>
+          <span class="user-badge active">Active</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RACÈLIASTYLE -->
+    <section class="content" id="raceliastyle">
+      <div class="racelia-hero">
+        <h2>RACÈLIASTYLE</h2>
+        <p>Curated looks, seasonal drops, and brand styling for your storefront.</p>
+      </div>
+      <div class="page-head" style="margin-bottom:16px"><div><h1 class="page-title">Collections</h1><p class="page-sub">Featured styles and campaign assets.</p></div><button class="primary-btn">+ New Look</button></div>
+      <div class="racelia-grid">
+        <article class="racelia-card">
+          <div class="racelia-card-img" style="background:linear-gradient(160deg,#1E293B,#475569)"><span class="racelia-card-tag">SS26</span></div>
+          <div class="racelia-card-body"><div class="racelia-card-title">Urban Edge</div><div class="racelia-card-meta">12 looks · Live</div></div>
+        </article>
+        <article class="racelia-card">
+          <div class="racelia-card-img" style="background:linear-gradient(160deg,#1E3A8A,#60A5FA)"><span class="racelia-card-tag">Drop</span></div>
+          <div class="racelia-card-body"><div class="racelia-card-title">Midnight Run</div><div class="racelia-card-meta">8 looks · Live</div></div>
+        </article>
+        <article class="racelia-card">
+          <div class="racelia-card-img" style="background:linear-gradient(160deg,#7C3AED,#C4B5FD)"><span class="racelia-card-tag">New</span></div>
+          <div class="racelia-card-body"><div class="racelia-card-title">Violet Hour</div><div class="racelia-card-meta">6 looks · Draft</div></div>
+        </article>
+        <article class="racelia-card">
+          <div class="racelia-card-img" style="background:linear-gradient(160deg,#065F46,#34D399)"><span class="racelia-card-tag">Core</span></div>
+          <div class="racelia-card-body"><div class="racelia-card-title">Clean Sport</div><div class="racelia-card-meta">15 looks · Live</div></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Web Pics -->
+    <section class="content" id="webpics">
+      <div class="page-head"><div><h1 class="page-title">Web Pics</h1><p class="page-sub">Website images, banners, and media assets.</p></div><button class="primary-btn">+ Upload Image</button></div>
+      <div class="webpics-grid">
+        <article class="webpics-item">
+          <img src="https://picsum.photos/seed/adol-web1/600/400" alt="Homepage hero banner" loading="lazy" />
+          <div class="webpics-item-info"><span class="webpics-item-title">Homepage hero</span><span class="webpics-item-size">1920×1080</span></div>
+        </article>
+        <article class="webpics-item">
+          <img src="https://picsum.photos/seed/adol-web2/600/400" alt="Product spotlight" loading="lazy" />
+          <div class="webpics-item-info"><span class="webpics-item-title">Product spotlight</span><span class="webpics-item-size">1200×800</span></div>
+        </article>
+        <article class="webpics-item">
+          <img src="https://picsum.photos/seed/adol-web3/600/400" alt="Summer campaign" loading="lazy" />
+          <div class="webpics-item-info"><span class="webpics-item-title">Summer campaign</span><span class="webpics-item-size">1600×900</span></div>
+        </article>
+        <article class="webpics-item">
+          <img src="https://picsum.photos/seed/adol-web4/600/400" alt="Category banner" loading="lazy" />
+          <div class="webpics-item-info"><span class="webpics-item-title">Category banner</span><span class="webpics-item-size">1440×600</span></div>
+        </article>
+        <article class="webpics-item">
+          <img src="https://picsum.photos/seed/adol-web5/600/400" alt="Blog header" loading="lazy" />
+          <div class="webpics-item-info"><span class="webpics-item-title">Blog header</span><span class="webpics-item-size">1280×720</span></div>
+        </article>
+        <article class="webpics-item">
+          <img src="https://picsum.photos/seed/adol-web6/600/400" alt="Social share card" loading="lazy" />
+          <div class="webpics-item-info"><span class="webpics-item-title">Social share card</span><span class="webpics-item-size">1080×1080</span></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Reviews -->
+    <section class="content" id="reviews">
+      <div class="page-head"><div><h1 class="page-title">Reviews</h1><p class="page-sub">Customer feedback and product ratings.</p></div></div>
+      <div class="reviews-summary">
+        <div class="review-stat"><div class="review-stat-num">4.8</div><div class="review-stat-label">Average rating</div></div>
+        <div class="review-stat"><div class="review-stat-num">1,247</div><div class="review-stat-label">Total reviews</div></div>
+        <div class="review-stat"><div class="review-stat-num">96%</div><div class="review-stat-label">Would recommend</div></div>
+      </div>
+      <div class="reviews-list">
+        <article class="review-card">
+          <div class="review-top">
+            <div><div class="review-author">Marcus Reed</div><div class="review-product">Nike Phantom GX Elite</div></div>
+            <div style="text-align:right"><div class="review-stars">★★★★★</div><div class="review-date">May 30, 2026</div></div>
+          </div>
+          <p class="review-text">Excellent fit and grip. Shipping was fast and the shoes look exactly like the photos on the site.</p>
+        </article>
+        <article class="review-card">
+          <div class="review-top">
+            <div><div class="review-author">Emma Kim</div><div class="review-product">Nike Zoom Mercurial</div></div>
+            <div style="text-align:right"><div class="review-stars">★★★★★</div><div class="review-date">May 28, 2026</div></div>
+          </div>
+          <p class="review-text">Lightweight and comfortable for long sessions. Would definitely order again from ADOL.</p>
+        </article>
+        <article class="review-card">
+          <div class="review-top">
+            <div><div class="review-author">James Davis</div><div class="review-product">Nike Zoom Academy Pro</div></div>
+            <div style="text-align:right"><div class="review-stars">★★★★☆</div><div class="review-date">May 25, 2026</div></div>
+          </div>
+          <p class="review-text">Great quality overall. Runs slightly narrow — consider sizing up if you have wider feet.</p>
+        </article>
+        <article class="review-card">
+          <div class="review-top">
+            <div><div class="review-author">Sarah Miller</div><div class="review-product">Nike Mercurial Superfly</div></div>
+            <div style="text-align:right"><div class="review-stars">★★★★★</div><div class="review-date">May 22, 2026</div></div>
+          </div>
+          <p class="review-text">Perfect for turf play. Customer support helped me pick the right size — very helpful team.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Account -->
+    <section class="content" id="account">
+      <div class="panel" style="display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+        <div class="avatar-lg">A</div>
+        <div style="flex:1;min-width:200px"><div class="account-name">Alex Johnson</div><div class="account-role">Store Manager · ADOL</div></div>
+        <div class="account-stats">
+          <div class="acc-stat"><div class="acc-stat-num">658</div><div class="acc-stat-label">Orders</div></div>
+          <div class="acc-divider"></div>
+          <div class="acc-stat"><div class="acc-stat-num">$303K</div><div class="acc-stat-label">Revenue</div></div>
+          <div class="acc-divider"></div>
+          <div class="acc-stat"><div class="acc-stat-num">855</div><div class="acc-stat-label">Visitors</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="section-title" style="margin-bottom:12px">Settings</div>
+        <div class="menu-list">
+          <div class="menu-item"><div class="menu-icon"><svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div><div class="menu-text"><div class="menu-label">My Profile</div><div class="menu-sub">Personal information</div></div><div class="menu-arrow"><svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></div></div>
+          <div class="menu-item"><div class="menu-icon"><svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></div><div class="menu-text"><div class="menu-label">Notifications</div><div class="menu-sub">Manage alerts</div></div><div class="menu-arrow"><svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></div></div>
+          <div class="menu-item"><div class="menu-icon"><svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg></div><div class="menu-text"><div class="menu-label">Security</div><div class="menu-sub">Password & 2FA</div></div><div class="menu-arrow"><svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></div></div>
+          <div class="menu-item"><div class="menu-icon" style="background:#FEE2E2"><svg viewBox="0 0 24 24" style="fill:#EF4444"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg></div><div class="menu-text"><div class="menu-label" style="color:#EF4444">Log Out</div><div class="menu-sub">Sign out of account</div></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="bottom-nav-wrap">
+    <nav class="bottom-nav" role="tablist" aria-label="Main navigation">
+      <span class="nav-indicator" aria-hidden="true"></span>
+      <button type="button" class="bottom-nav-item active" role="tab" aria-selected="true" data-screen="overview" id="tab-overview">
+        <span class="bottom-icon"><svg class="icon-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+        <span>Overview</span>
+      </button>
+      <button type="button" class="bottom-nav-item" role="tab" aria-selected="false" data-screen="order" id="tab-order">
+        <span class="bottom-icon"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 01-8 0"/></svg></span>
+        <span>Products</span>
+      </button>
+      <button type="button" class="bottom-nav-item" role="tab" aria-selected="false" data-screen="product" id="tab-product">
+        <span class="bottom-icon"><svg class="icon-filled" viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2zM7 16h11.5c.75 0 1.41-.41 1.75-1.03l3.24-5.88A1 1 0 0022.62 7H5.21l-.94-2H1v2h2l3.6 7.59L5.25 17H19v-2H7.42l-.42-.84z"/></svg></span>
+        <span>Orders</span>
+      </button>
+      <button type="button" class="bottom-nav-item" role="tab" aria-selected="false" data-screen="analytics" id="tab-analytics">
+        <span class="bottom-icon"><svg viewBox="0 0 24 24"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg></span>
+        <span>Analytics</span>
+      </button>
+      <button type="button" class="bottom-nav-item" role="tab" aria-selected="false" data-screen="blogs" id="tab-blogs">
+        <span class="bottom-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg></span>
+        <span>Blogs</span>
+      </button>
+      <button type="button" class="bottom-nav-item" role="tab" aria-selected="false" data-screen="users" id="tab-users">
+        <span class="bottom-icon"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></span>
+        <span>Users</span>
+      </button>
+      <button type="button" class="bottom-nav-item" role="tab" aria-selected="false" data-screen="raceliastyle" id="tab-raceliastyle">
+        <span class="bottom-icon"><svg viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 13L2 9z"/><path d="M11 3L8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></svg></span>
+        <span class="nav-label-long">RACÈLIASTYLE</span>
+      </button>
+      <button type="button" class="bottom-nav-item" role="tab" aria-selected="false" data-screen="webpics" id="tab-webpics">
+        <span class="bottom-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></span>
+        <span>Web Pics</span>
+      </button>
+      <button type="button" class="bottom-nav-item" role="tab" aria-selected="false" data-screen="reviews" id="tab-reviews">
+        <span class="bottom-icon"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span>
+        <span>Reviews</span>
+      </button>
+      <button type="button" class="bottom-nav-item" role="tab" aria-selected="false" data-screen="account" id="tab-account">
+        <span class="bottom-icon"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        <span>Account</span>
+      </button>
+    </nav>
+  </div>
+</div>
+
+<script>
+const chartData = {
+  Weekly: [
+    { dark: 55, light: 75, label: "$75K" },
+    { dark: 40, light: 65, label: "$65K" },
+    { dark: 48, light: 70, label: "$70K" },
+    { dark: 70, light: 88, label: "$88K" },
+    { dark: 52, light: 72, label: "$72K" },
+    { dark: 60, light: 80, label: "$80K" },
+    { dark: 45, light: 62, label: "$62K" },
+  ],
+  Today: [
+    { dark: 30, light: 50, label: "$50K" },
+    { dark: 60, light: 80, label: "$80K" },
+    { dark: 45, light: 65, label: "$65K" },
+    { dark: 70, light: 90, label: "$90K" },
+    { dark: 35, light: 55, label: "$55K" },
+    { dark: 50, light: 70, label: "$70K" },
+    { dark: 40, light: 60, label: "$60K" },
+  ],
+  Monthly: [
+    { dark: 65, light: 85, label: "$85K" },
+    { dark: 55, light: 78, label: "$78K" },
+    { dark: 72, light: 92, label: "$92K" },
+    { dark: 48, light: 68, label: "$68K" },
+    { dark: 60, light: 82, label: "$82K" },
+    { dark: 42, light: 60, label: "$60K" },
+    { dark: 68, light: 88, label: "$88K" },
+  ],
+};
+const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+let currentPeriod = "Weekly";
+
+function renderChart() {
+  const container = document.getElementById("chart");
+  const data = chartData[currentPeriod];
+  const barsHtml = data.map((d, i) => `
+    <div class="bar-group">
+      <div class="bar-tooltip">${d.label}</div>
+      <div class="bar light" style="height:0%"></div>
+      <div class="bar dark" style="height:0%"></div>
+    </div>
+  `).join("");
+  container.innerHTML = `
+    <div class="chart-labels-y"><span>$100k</span><span>$80k</span><span>$60k</span><span>$40k</span><span>$20k</span></div>
+    <div class="bars-area">${barsHtml}</div>
+    <div class="chart-labels-x">${days.map(d => `<span>${d}</span>`).join("")}</div>
+  `;
+  requestAnimationFrame(() => {
+    container.querySelectorAll(".bar-group").forEach((g, i) => {
+      g.querySelector(".bar.light").style.height = data[i].light + "%";
+      g.querySelector(".bar.dark").style.height = data[i].dark + "%";
+    });
+  });
+}
+
+// Tab switching
+function switchPeriod(p) {
+  currentPeriod = p;
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.period === p));
+  renderChart();
+}
+
+document.querySelectorAll(".tab").forEach(t => {
+  t.addEventListener("click", () => switchPeriod(t.dataset.period));
+});
+
+// Dynamic tab navigation
+const TabNav = {
+  nav: document.querySelector(".bottom-nav"),
+  indicator: document.querySelector(".nav-indicator"),
+  tabs: [...document.querySelectorAll(".bottom-nav-item[role=tab]")],
+  panels: [...document.querySelectorAll("main .content")],
+
+  init() {
+    const validIds = new Set(this.tabs.map((t) => t.dataset.screen));
+    const fromHash = location.hash.replace("#", "");
+    const saved = sessionStorage.getItem("adol-tab");
+    const initial = validIds.has(fromHash) ? fromHash : validIds.has(saved) ? saved : "overview";
+
+    this.tabs.forEach((tab) => {
+      tab.addEventListener("click", () => this.activate(tab.dataset.screen));
+    });
+
+    this.nav.addEventListener("keydown", (e) => this.onKeydown(e));
+    window.addEventListener("resize", () => this.moveIndicator());
+    window.addEventListener("hashchange", () => {
+      const id = location.hash.replace("#", "");
+      if (validIds.has(id)) this.activate(id, false);
+    });
+
+    this.activate(initial, false);
+    requestAnimationFrame(() => this.moveIndicator());
+  },
+
+  activate(screenId, updateHash = true) {
+    const tab = this.tabs.find((t) => t.dataset.screen === screenId);
+    const panel = document.getElementById(screenId);
+    if (!tab || !panel) return;
+
+    this.tabs.forEach((t) => {
+      const on = t === tab;
+      t.classList.toggle("active", on);
+      t.setAttribute("aria-selected", on);
+    });
+
+    this.panels.forEach((p) => {
+      const on = p === panel;
+      p.classList.toggle("active", on);
+      p.setAttribute("aria-hidden", !on);
+    });
+
+    this.moveIndicator(tab);
+    tab.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+
+    if (updateHash) history.replaceState(null, "", "#" + screenId);
+    sessionStorage.setItem("adol-tab", screenId);
+
+    if (screenId === "overview" && document.getElementById("chart")) renderChart();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  },
+
+  moveIndicator(activeTab) {
+    const tab = activeTab || this.tabs.find((t) => t.classList.contains("active"));
+    if (!tab || !this.indicator || !this.nav) return;
+    this.indicator.style.width = tab.offsetWidth + "px";
+    this.indicator.style.transform = "translateX(" + tab.offsetLeft + "px)";
+  },
+
+  onKeydown(e) {
+    const idx = this.tabs.findIndex((t) => t.classList.contains("active"));
+    if (idx < 0) return;
+    let next = idx;
+    if (e.key === "ArrowRight") next = (idx + 1) % this.tabs.length;
+    else if (e.key === "ArrowLeft") next = (idx - 1 + this.tabs.length) % this.tabs.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = this.tabs.length - 1;
+    else return;
+    e.preventDefault();
+    this.tabs[next].focus();
+    this.activate(this.tabs[next].dataset.screen);
+  },
+};
+
+TabNav.init();
+renderChart();
+</script>
+</body>
+</html>

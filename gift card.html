@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Card Flip</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+  }
+
+  .card-wrap {
+    width: min(480px, 92vw);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
+
+  .scene {
+    width: 100%;
+    perspective: 1000px;
+    cursor: pointer;
+  }
+
+  .card {
+    width: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+    aspect-ratio: var(--card-ratio, 1.586);
+    background: transparent;
+  }
+
+  .card.flipped {
+    transform: rotateY(180deg);
+  }
+
+  /* Subtle tilt on hover when not flipped */
+  .scene:hover .card:not(.flipped) {
+    transform: rotateY(8deg) rotateX(-3deg);
+  }
+  .scene:hover .card.flipped {
+    transform: rotateY(172deg) rotateX(-3deg);
+  }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    background: transparent;
+  }
+
+  .card-face img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+  }
+
+  .card-back {
+    transform: rotateY(180deg);
+  }
+
+  .fields-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .field-box {
+    position: absolute;
+    height: 7%;
+    padding: 0 8px;
+    border: none;
+    border-radius: 2px;
+    background: #fff;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(10px, 2.4vw, 14px);
+    font-weight: 600;
+    color: #111;
+    text-align: center;
+    pointer-events: auto;
+    outline: none;
+  }
+
+  .field-box:focus {
+    box-shadow: inset 0 0 0 1px #c9a227;
+  }
+
+  .field-box:nth-child(1) { left: 17%; top: 46%; width: 31%; }
+  .field-box:nth-child(2) { left: 65%; top: 46%; width: 26%; }
+  .field-box:nth-child(3) { left: 26%; top: 64.5%; width: 22.5%; }
+  .field-box:nth-child(4) { left: 67%; top: 64.5%; width: 24%; }
+
+</style>
+</head>
+<body>
+
+<div class="card-wrap">
+<div class="scene" id="scene" onclick="flipCard()">
+  <div class="card" id="card">
+
+    <div class="card-face card-front">
+      <img
+        src="https://res.cloudinary.com/dbtkfjrvd/image/upload/v1780501038/7_1_e8s4xp.png"
+        alt="Card front"
+        id="card-front-img"
+      >
+    </div>
+    <div class="card-face card-back">
+      <img
+        src="https://res.cloudinary.com/dbtkfjrvd/image/upload/v1780501044/8_1_bm4dwj.png"
+        alt="Card back"
+        id="card-back-img"
+      >
+      <div class="fields-overlay">
+        <input class="field-box" type="text" aria-label="To" onclick="event.stopPropagation()">
+        <input class="field-box" type="text" aria-label="From" onclick="event.stopPropagation()">
+        <input class="field-box" type="text" aria-label="Amount" onclick="event.stopPropagation()">
+        <input class="field-box" type="text" aria-label="Expiry" onclick="event.stopPropagation()">
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+  function flipCard() {
+    document.getElementById('card').classList.toggle('flipped');
+  }
+
+  function setCardAspectRatio() {
+    const img = document.getElementById('card-front-img');
+    if (!img.naturalWidth) return;
+    const ratio = img.naturalWidth / img.naturalHeight;
+    document.querySelector('.card').style.setProperty('--card-ratio', ratio);
+  }
+
+  document.getElementById('card-front-img').addEventListener('load', setCardAspectRatio);
+  if (document.getElementById('card-front-img').complete) setCardAspectRatio();
+</script>
+
+</body>
+</html>
